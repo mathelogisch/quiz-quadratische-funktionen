@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiz: Quadratische Funktionen</title>
+<!-- Formeln: KaTeX (LaTeX-Syntax), wird beim Aufruf der Seite aus dem Internet geladen -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<style>
+  /* ===== THEME: hier Farben und Schrift an die Website anpassen ===== */
+  :root {
+    --accent: #d93a3c;        /* Rot der Website-Buttons (Buttons, Fortschritt, Graph) */
+    --accent-dark: #b82830;   /* dunkleres Rot der Website-Überschriften (Hover, Text) */
+    --accent-soft: #fbebeb;   /* heller Rotton als Hintergrund */
+    --text: #202124;
+    --muted: #5f6368;
+    --bg: #ffffff;            /* Seitenhintergrund */
+    --card: #ffffff;
+    --border: #dadce0;
+    --ok: #188038;  --ok-bg: #e6f4ea;
+    --bad: #8e1b22; --bad-bg: #f6dcdd;
+    --grid: #e3e6ea;
+    --axis: #202124;
+    --curve: var(--accent);
+    --font: Roboto, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  }
+  /* ================================================================= */
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font); line-height: 1.55; }
+  .wrap { max-width: 680px; margin: 0 auto; padding: 12px; }
+  .eyebrow { font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); font-weight: 700; margin: 0 0 4px; }
+  h1 { font-size: 1.8rem; font-weight: 500; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 20px; }
+  .progress { display: flex; justify-content: space-between; color: var(--muted); font-size: .9rem; margin-bottom: 8px; }
+  .bar { height: 6px; background: var(--accent-soft); border-radius: 3px; overflow: hidden; margin-bottom: 16px; }
+  .bar > div { height: 100%; background: var(--accent); width: 0; transition: width .3s; }
+  .qtext { font-weight: 500; font-size: 1.05rem; margin: 0 0 12px; }
+  .graph { width: 100%; height: auto; display: block; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 16px; background: #fff; }
+  .opts { display: grid; gap: 10px; }
+  .opt {
+    display: flex; gap: 12px; align-items: center; text-align: left; width: 100%;
+    font: inherit; color: inherit; background: var(--card);
+    border: 2px solid var(--border); border-radius: 8px; padding: 12px 14px; cursor: pointer;
+    transition: border-color .15s, background .15s;
+  }
+  .opt:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); }
+  .opt:focus-visible, .btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .opt .letter {
+    flex: none; width: 28px; height: 28px; border-radius: 50%;
+    display: grid; place-items: center; font-weight: 700; font-size: .85rem;
+    background: var(--accent-soft); color: var(--accent-dark);
+  }
+  .opt:disabled { cursor: default; }
+  .opt.correct { border-color: var(--ok); background: var(--ok-bg); }
+  .opt.correct .letter { background: var(--ok); color: #fff; }
+  .opt.wrong { border-color: var(--bad); background: var(--bad-bg); }
+  .opt.wrong .letter { background: var(--bad); color: #fff; }
+  .feedback { margin-top: 16px; padding: 14px; border-radius: 8px; border: 1px solid var(--border); }
+  .feedback.ok { border-color: var(--ok); }
+  .feedback.bad { border-color: var(--bad); }
+  .feedback strong.ok { color: var(--ok); }
+  .feedback strong.bad { color: var(--bad); }
+  .feedback .fn { margin: 6px 0; font-size: 1.1rem; }
+  .feedback p { margin: 4px 0; font-size: .95rem; }
+  .btn {
+    font: inherit; font-weight: 500; background: var(--accent); color: #fff;
+    border: 0; border-radius: 6px; padding: 11px 24px; cursor: pointer; margin-top: 16px;
+  }
+  .btn:hover { background: var(--accent-dark); }
+  .hidden { display: none; }
+  /* Aufgaben, bei denen ein Graph ausgewählt wird: 2 x 2 Raster */
+  .opts.graphs { grid-template-columns: 1fr 1fr; }
+  .opts.graphs .opt { flex-direction: column; align-items: flex-start; gap: 8px; padding: 10px; }
+  .opts.graphs .graph { margin: 0; border: 0; border-radius: 4px; }
+  @media (max-width: 380px) { .opts.graphs { grid-template-columns: 1fr; } }
+  /* Formeln nie umbrechen: jede Formel ist ein unteilbarer Block */
+  .m { display: inline-block; white-space: nowrap; }
+  .m .katex, .m .katex-html { white-space: nowrap; }
+  .nw { white-space: nowrap; }
+  h2 { font-weight: 500; margin: 0 0 4px; }
+  .score { font-size: 2.4rem; font-weight: 500; color: var(--accent-dark); margin: 0 0 8px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: .92rem; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  th { color: var(--muted); font-weight: 500; }
+  .tag { font-weight: 700; }
+  .tag.ok { color: var(--ok); } .tag.bad { color: var(--bad); }
+  .tip { color: var(--muted); font-size: .92rem; margin-top: 14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card" id="quiz">
+    <div class="progress"><span id="qnum"></span><span id="scoreLive"></span></div>
+    <div class="bar"><div id="barFill"></div></div>
+    <p class="qtext" id="qtext"></p>
+    <div id="graphBox"></div>
+    <div class="opts" id="opts"></div>
+    <div class="feedback hidden" id="feedback" aria-live="polite"></div>
+    <button class="btn hidden" id="nextBtn" type="button">Weiter</button>
+  </div>
+
+  <div class="card hidden" id="result">
+    <div class="score" id="finalScore"></div>
+    <p id="finalText"></p>
+    <table>
+      <thead><tr><th>Nr.</th><th>Angabe</th><th>Lösung</th><th></th></tr></thead>
+      <tbody id="review"></tbody>
+    </table>
+    <p class="tip" id="tip"></p>
+    <button class="btn" id="restartBtn" type="button">Neues Quiz starten</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  var LETTERS = ["A", "B", "C", "D"];
+
+  /* Formeln stehen in LaTeX zwischen $ ... $ */
+  /* Jede Ungleichung ist eine eigene Formel, damit sie nie auseinandergerissen wird;
+     Zeilenumbrüche sind nur an den Kommas dazwischen möglich. */
+  function sg(a, b, c) { return "$a" + a + "0$, $b" + b + "0$, $c" + c + "0$"; }
+  function so(a, b, c) { return sg(a, b, c); }
+
+  /* Alle Fragen. Pro Versuch werden ROUND_SIZE davon zufällig gezogen. */
+  var ALL_QUESTIONS = [
+    { text: "Die Abbildung zeigt den Graphen einer Funktion $f$ mit $f(x)=ax^2+bx+c$. Welche Aussage ist korrekt?",
+      opts: [so(">", ">", ">"), so(">", "<", ">"), so("<", "<", ">"), so(">", "<", "<")], ok: 1,
+      a: 1, b: -4, c: 3, xr: [-2, 6], yr: [-3, 6],
+      f: "f(x)=x^2-4x+3", signs: sg(">", "<", ">"),
+      why: "Die Parabel ist nach oben geöffnet ($a>0$). Sie schneidet die $y$-Achse bei $y=3$ ($c>0$). Der Scheitel liegt bei $x=2$, also rechts der $y$-Achse; da $-\\frac{b}{2a}>0$ ist, gilt $b<0$." },
+    { text: "Welche Funktionsgleichung gehört zum abgebildeten Graphen?",
+      opts: ["$f(x)=x^2+2x+3$", "$f(x)=-x^2-2x+3$", "$f(x)=-x^2+2x-3$", "$f(x)=-x^2+2x+3$"], ok: 3,
+      a: -1, b: 2, c: 3, xr: [-4, 5], yr: [-3, 5],
+      f: "f(x)=-x^2+2x+3", signs: sg("<", ">", ">"),
+      why: "Die Parabel ist nach unten geöffnet ($a<0$). Der $y$-Achsenabschnitt ist $3$ ($c>0$). Der Scheitel liegt bei $x=1$, also rechts der $y$-Achse; da $-\\frac{b}{2a}>0$ und $a<0$ ist, gilt $b>0$." },
+    { text: "Die Abbildung zeigt den Graphen einer Funktion $f$ mit $f(x)=ax^2+bx+c$. Welche Aussage ist korrekt?",
+      opts: [so(">", ">", "<"), so(">", "<", "<"), so("<", ">", "<"), so(">", ">", ">")], ok: 0,
+      a: 1, b: 2, c: -3, xr: [-5, 3], yr: [-5, 4],
+      f: "f(x)=x^2+2x-3", signs: sg(">", ">", "<"),
+      why: "Die Parabel ist nach oben geöffnet ($a>0$). Der $y$-Achsenabschnitt ist $-3$ ($c<0$). Der Scheitel liegt bei $x=-1$, also links der $y$-Achse; da $-\\frac{b}{2a}<0$ ist, gilt $b>0$." },
+    { text: "Welche Funktionsgleichung gehört zum abgebildeten Graphen?",
+      opts: ["$f(x)=-x^2+2x-2$", "$f(x)=-x^2-2x+2$", "$f(x)=-x^2-2x-2$", "$f(x)=x^2-2x-2$"], ok: 2,
+      a: -1, b: -2, c: -2, xr: [-4, 3], yr: [-6, 2],
+      f: "f(x)=-x^2-2x-2", signs: sg("<", "<", "<"),
+      why: "Die Parabel ist nach unten geöffnet ($a<0$). Der $y$-Achsenabschnitt ist $-2$ ($c<0$). Der Scheitel liegt bei $x=-1$, also links der $y$-Achse; da $-\\frac{b}{2a}<0$ und $a<0$ ist, gilt $b<0$." },
+    { text: "Die Abbildung zeigt den Graphen einer Funktion $f$ mit $f(x)=ax^2+bx+c$. Welche Aussage ist korrekt?",
+      opts: [so(">", ">", "<"), so(">", "=", "<"), so("<", "=", "<"), so(">", "=", ">")], ok: 1,
+      a: 1, b: 0, c: -2, xr: [-4, 4], yr: [-3, 6],
+      f: "f(x)=x^2-2", signs: sg(">", "=", "<"),
+      why: "Die Parabel ist nach oben geöffnet ($a>0$). Der Scheitel liegt genau auf der $y$-Achse, daher $b=0$. Der $y$-Achsenabschnitt ist $-2$ ($c<0$)." },
+    { text: "Die Abbildung zeigt den Graphen einer Funktion $f$ mit $f(x)=ax^2+bx+c$. Welche Aussage ist korrekt?",
+      opts: [so("<", "<", "="), so(">", ">", "="), so("<", ">", "="), so("<", ">", ">")], ok: 2,
+      a: -0.5, b: 2, c: 0, xr: [-2, 6], yr: [-3, 3],
+      f: "f(x)=-0{,}5x^2+2x", signs: sg("<", ">", "="),
+      why: "Die Parabel ist nach unten geöffnet ($a<0$). Der Graph geht durch den Ursprung, daher $c=0$. Der Scheitel liegt bei $x=2$, also rechts der $y$-Achse; da $-\\frac{b}{2a}>0$ und $a<0$ ist, gilt $b>0$." },
+    { text: "Die Abbildung zeigt den Graphen einer Funktion $f$ mit $f(x)=ax^2+bx+c$. Welche Aussage ist korrekt?",
+      opts: [so(">", "<", ">"), so("<", ">", ">"), so(">", ">", "<"), so(">", ">", ">")], ok: 3,
+      a: 1, b: 3, c: 2, xr: [-5, 3], yr: [-2, 8],
+      f: "f(x)=x^2+3x+2", signs: sg(">", ">", ">"),
+      why: "Die Parabel ist nach oben geöffnet ($a>0$). Der $y$-Achsenabschnitt ist $2$ ($c>0$). Der Scheitel liegt bei $x=-1{,}5$, also links der $y$-Achse; da $-\\frac{b}{2a}<0$ und $a>0$ ist, gilt $b>0$." },
+    { text: "Welche Funktionsgleichung gehört zum abgebildeten Graphen?",
+      opts: ["$f(x)=-x^2+2x+3$", "$f(x)=-x^2-2x+3$", "$f(x)=-x^2-2x-3$", "$f(x)=x^2+2x+3$"], ok: 1,
+      a: -1, b: -2, c: 3, xr: [-5, 3], yr: [-3, 5],
+      f: "f(x)=-x^2-2x+3", signs: sg("<", "<", ">"),
+      why: "Die Parabel ist nach unten geöffnet ($a<0$). Der $y$-Achsenabschnitt ist $3$ ($c>0$). Der Scheitel liegt bei $x=-1$, also links der $y$-Achse; da $-\\frac{b}{2a}<0$ und $a<0$ ist, gilt $b<0$." },
+    { text: "Die Abbildung zeigt den Graphen einer Funktion $f$ mit $f(x)=ax^2+bx+c$. Welche Aussage ist korrekt?",
+      opts: [so("<", "=", ">"), so("<", ">", ">"), so(">", "=", ">"), so("<", "=", "<")], ok: 0,
+      a: -1, b: 0, c: 4, xr: [-4, 4], yr: [-3, 5],
+      f: "f(x)=-x^2+4", signs: sg("<", "=", ">"),
+      why: "Die Parabel ist nach unten geöffnet ($a<0$). Der Scheitel liegt genau auf der $y$-Achse, daher $b=0$. Der $y$-Achsenabschnitt ist $4$ ($c>0$)." },
+    { text: "Welche Funktionsgleichung gehört zum abgebildeten Graphen?",
+      opts: ["$f(x)=0{,}5x^2+2x$", "$f(x)=-0{,}5x^2-2x$", "$f(x)=0{,}5x^2-2x$", "$f(x)=0{,}5x^2-2x+2$"], ok: 2,
+      a: 0.5, b: -2, c: 0, xr: [-2, 6], yr: [-3, 5],
+      f: "f(x)=0{,}5x^2-2x", signs: sg(">", "<", "="),
+      why: "Die Parabel ist nach oben geöffnet ($a>0$). Der Graph geht durch den Ursprung, daher $c=0$. Der Scheitel liegt bei $x=2$, also rechts der $y$-Achse; da $-\\frac{b}{2a}>0$ und $a>0$ ist, gilt $b<0$." },
+    { text: "Welcher Graph gehört zu einer Funktion $f$ mit $f(x)=ax^2+bx+c$ und $a<0$, $b>0$, $c<0$?",
+      graphOpts: true,
+      opts: [{ a: 1, b: 2, c: -3 }, { a: -1, b: -4, c: -3 }, { a: -1, b: 2, c: 3 }, { a: -1, b: 4, c: -3 }], ok: 3,
+      a: -1, b: 4, c: -3, xr: [-5, 5], yr: [-5, 5],
+      f: "f(x)=-x^2+4x-3", signs: sg("<", ">", "<"),
+      why: "Wegen $a<0$ muss die Parabel nach unten geöffnet sein. Wegen $c<0$ schneidet sie die $y$-Achse unterhalb des Ursprungs. Der Scheitel liegt bei $x=2$, also rechts der $y$-Achse; da $-\\frac{b}{2a}>0$ und $a<0$ ist, gilt $b>0$. Nur Graph D erfüllt alle drei Bedingungen." },
+    { text: "Welcher Graph gehört zu einer Funktion $f$ mit $f(x)=ax^2+bx+c$ und $a>0$, $b<0$, $c>0$?",
+      graphOpts: true,
+      opts: [{ a: 1, b: 4, c: 3 }, { a: 1, b: -4, c: 3 }, { a: 1, b: -2, c: -3 }, { a: -1, b: -2, c: 3 }], ok: 1,
+      a: 1, b: -4, c: 3, xr: [-5, 5], yr: [-5, 5],
+      f: "f(x)=x^2-4x+3", signs: sg(">", "<", ">"),
+      why: "Wegen $a>0$ ist die Parabel nach oben geöffnet, wegen $c>0$ schneidet sie die $y$-Achse oberhalb des Ursprungs. Der Scheitel liegt bei $x=2$, also rechts der $y$-Achse; da $-\\frac{b}{2a}>0$ und $a>0$ ist, gilt $b<0$. Nur Graph B erfüllt alle drei Bedingungen." },
+    { text: "Welcher Graph gehört zur Funktion $f$ mit $f(x)=-x^2-2x$?",
+      graphOpts: true,
+      opts: [{ a: -1, b: 2, c: 0 }, { a: 1, b: 2, c: 0 }, { a: -1, b: -2, c: 2 }, { a: -1, b: -2, c: 0 }], ok: 3,
+      a: -1, b: -2, c: 0, xr: [-5, 5], yr: [-5, 5],
+      f: "f(x)=-x^2-2x", signs: sg("<", "<", "="),
+      why: "Wegen $a=-1<0$ ist die Parabel nach unten geöffnet. Wegen $c=0$ geht sie durch den Ursprung. Der Scheitel liegt bei $x=-1$, also links der $y$-Achse; die Nullstellen sind $x=0$ und $x=-2$. Nur Graph D erfüllt das." },
+    { text: "Welcher Graph gehört zu einer Funktion $f$ mit $f(x)=ax^2+bx+c$ und $a<0$, $b=0$, $c<0$?",
+      graphOpts: true,
+      opts: [{ a: -1, b: 0, c: -2 }, { a: 1, b: 0, c: -2 }, { a: -1, b: 0, c: 2 }, { a: -1, b: 2, c: -2 }], ok: 0,
+      a: -1, b: 0, c: -2, xr: [-5, 5], yr: [-5, 5],
+      f: "f(x)=-x^2-2", signs: sg("<", "=", "<"),
+      why: "Wegen $a<0$ ist die Parabel nach unten geöffnet. Wegen $b=0$ liegt der Scheitel genau auf der $y$-Achse, und wegen $c<0$ schneidet sie die $y$-Achse unterhalb des Ursprungs. Nur Graph A erfüllt alle drei Bedingungen." },
+    { text: "Welcher Graph gehört zur Funktion $f$ mit $f(x)=-0{,}5x^2+2$?",
+      graphOpts: true,
+      opts: [{ a: 0.5, b: 0, c: 2 }, { a: -0.5, b: 0, c: -2 }, { a: -0.5, b: 0, c: 2 }, { a: -0.5, b: 1, c: 2 }], ok: 2,
+      a: -0.5, b: 0, c: 2, xr: [-5, 5], yr: [-5, 5],
+      f: "f(x)=-0{,}5x^2+2", signs: sg("<", "=", ">"),
+      why: "Wegen $a=-0{,}5<0$ ist die Parabel nach unten geöffnet. Wegen $b=0$ liegt der Scheitel auf der $y$-Achse, und wegen $c=2$ im Punkt $S(0|2)$. Nur Graph C erfüllt das." },
+    { text: "Eine quadratische Funktion besitzt eine Parabel mit dem Scheitelpunkt $S(2|0)$. Die Parabel ist nach unten geöffnet. Welche Aussage ist jedenfalls richtig?",
+      noGraph: true,
+      opts: ["$f$ hat bei $x=2$ ein Minimum.", "$f$ besitzt zwei verschiedene Nullstellen.", "$f$ hat den Ordinatenabschnitt $2$.", "$f$ hat einen negativen Leitkoeffizienten."], ok: 3,
+      review: ["$S(2|0)$, nach unten geöffnet", "$a<0$"],
+      why: "Eine nach unten geöffnete Parabel hat einen negativen Leitkoeffizienten ($a<0$). Aussage A ist falsch: Am Scheitelpunkt liegt ein Maximum, kein Minimum. Aussage B ist falsch: Der Scheitelpunkt liegt auf der $x$-Achse, es gibt also genau eine (doppelte) Nullstelle $x=2$. Aussage C ist falsch: Aus $f(x)=a(x-2)^2$ folgt $f(0)=4a<0$, der Ordinatenabschnitt ist also negativ und nicht $2$." },
+    { text: "Der Graph einer quadratischen Funktion $f$ mit $f(x)=ax^2+bx+c$ besitzt den Hochpunkt $H(3|1)$. Welche Aussage ist richtig?",
+      noGraph: true,
+      opts: ["Der Koeffizient $a$ ist positiv.", "$f$ besitzt zwei verschiedene Nullstellen.", "Der Koeffizient $b$ ist negativ.", "$f$ ist für $x>3$ streng monoton steigend."], ok: 1,
+      review: ["$H(3|1)$", "zwei Nullstellen"],
+      why: "Ein Hochpunkt bedeutet, dass die Parabel nach unten geöffnet ist ($a<0$). Er liegt oberhalb der $x$-Achse, daher schneidet die Parabel die $x$-Achse links und rechts davon: Es gibt zwei verschiedene Nullstellen. Aussage A ist falsch, weil $a<0$ gilt. Aussage C ist falsch: Aus $-\\frac{b}{2a}=3$ und $a<0$ folgt $b>0$. Aussage D ist falsch: Rechts vom Hochpunkt ($x>3$) ist $f$ streng monoton fallend." },
+    { text: "Welche Aussage ist für die Funktion $f$ mit $f(x)=2x^2+3$ korrekt?",
+      noGraph: true,
+      opts: ["Der Graph von $f$ hat den Scheitelpunkt $S(2|3)$.", "Der Graph von $f$ hat den Scheitelpunkt $S(0|3)$.", "$f$ besitzt zwei verschiedene Nullstellen.", "$f$ hat bei $x=3$ ein Minimum."], ok: 1,
+      review: ["$f(x)=2x^2+3$", "$S(0|3)$"],
+      why: "Es kommt kein linearer Term vor ($b=0$), daher liegt die Symmetrieachse bei $x=0$. Wegen $f(0)=3$ ist $S(0|3)$ der Scheitelpunkt. Aussage A ist falsch: Der Scheitelpunkt liegt bei $x=0$ und nicht bei $x=2$. Aussage C ist falsch: Für alle $x$ gilt $2x^2+3\\geq 3$, es gibt keine Nullstellen. Aussage D ist falsch: Das Minimum wird bei $x=0$ angenommen." },
+    { text: "Welche Aussage ist für die Funktion $f$ mit $f(x)=4x^2+bx+4$ korrekt?",
+      noGraph: true,
+      opts: ["$f$ hat ein Maximum, wenn $b$ positiv ist.", "$f$ hat eine negative Minimumstelle, wenn $b$ negativ ist.", "$f$ hat ein Minimum bei $x=4$, wenn $b=0$ ist.", "Das Minimum von $f$ ist $4$, wenn $b=0$ ist."], ok: 3,
+      review: ["$f(x)=4x^2+bx+4$", "Minimum $4$ bei $b=0$"],
+      why: "Für $b=0$ gilt $f(x)=4x^2+4$ mit dem Scheitelpunkt $S(0|4)$; der kleinste Funktionswert ist also $4$. Aussage A ist falsch: Wegen $a=4>0$ ist die Parabel nach oben geöffnet und hat ein Minimum. Aussage B ist falsch: Die Minimumstelle ist $x_S=-\\frac{b}{8}$, für $b<0$ ist sie positiv. Aussage C ist falsch: Für $b=0$ liegt die Minimumstelle bei $x=0$ und nicht bei $x=4$." },
+    { text: "Gegeben ist die Funktion $f$ mit $f(x)=-4x^2+6$. Welche Aussage ist falsch?",
+      noGraph: true, askFalse: true,
+      opts: ["Der Graph besitzt einen Hochpunkt.", "Der Graph schneidet die $y$-Achse im Punkt $P(0|6)$.", "Die Funktion ist im Intervall $(0;6)$ streng monoton fallend.", "Die Funktion ist im Intervall $(-4;0)$ streng monoton fallend."], ok: 3,
+      review: ["$f(x)=-4x^2+6$", "Aussage D ist falsch"],
+      why: "Wegen $a=-4<0$ ist die Parabel nach unten geöffnet und besitzt den Hochpunkt $H(0|6)$, Aussage A stimmt also. Wegen $f(0)=6$ schneidet der Graph die $y$-Achse in $P(0|6)$, Aussage B stimmt. Rechts vom Scheitelpunkt, also für $x>0$, ist $f$ streng monoton fallend, Aussage C stimmt. Links davon, im Intervall $(-4;0)$, ist $f$ dagegen streng monoton steigend. Aussage D ist daher die falsche Aussage." },
+    { text: "Die Abbildung zeigt den Graphen einer Funktion $f$ mit $f(x)=ax^2+bx+c$. Welche Aussage ist korrekt?",
+      opts: [so(">", "<", "="), so(">", ">", ">"), so(">", ">", "="), so("<", ">", "=")], ok: 2,
+      a: 1, b: 2, c: 0, xr: [-4, 2], yr: [-2, 6],
+      f: "f(x)=x^2+2x", signs: sg(">", ">", "="),
+      why: "Die Parabel ist nach oben geöffnet ($a>0$). Der Graph geht durch den Ursprung, daher $c=0$. Der Scheitel liegt bei $x=-1$, also links der $y$-Achse; da $-\\frac{b}{2a}<0$ und $a>0$ ist, gilt $b>0$." },
+    { text: "Welche Funktionsgleichung gehört zum abgebildeten Graphen?",
+      opts: ["$f(x)=x^2-2x+1$", "$f(x)=x^2+2x+1$", "$f(x)=-x^2+2x-1$", "$f(x)=x^2-2x-1$"], ok: 0,
+      a: 1, b: -2, c: 1, xr: [-3, 5], yr: [-2, 6],
+      f: "f(x)=x^2-2x+1", signs: sg(">", "<", ">"),
+      why: "Die Parabel ist nach oben geöffnet ($a>0$) und schneidet die $y$-Achse bei $y=1$ ($c>0$). Der Scheitel $S(1|0)$ liegt auf der $x$-Achse, es gibt also genau eine Nullstelle: $f(x)=(x-1)^2=x^2-2x+1$." },
+    { text: "Welcher Graph gehört zu einer Funktion $f$ mit $f(x)=ax^2+bx+c$ und $a>0$, $b>0$, $c<0$?",
+      graphOpts: true,
+      opts: [{ a: 1, b: -2, c: -3 }, { a: 1, b: 4, c: 3 }, { a: 1, b: 2, c: -3 }, { a: -1, b: 2, c: -3 }], ok: 2,
+      a: 1, b: 2, c: -3, xr: [-5, 5], yr: [-5, 5],
+      f: "f(x)=x^2+2x-3", signs: sg(">", ">", "<"),
+      why: "Wegen $a>0$ muss die Parabel nach oben geöffnet sein. Wegen $c<0$ schneidet sie die $y$-Achse unterhalb des Ursprungs. Der Scheitel liegt links der $y$-Achse ($x=-1$); da $-\\frac{b}{2a}<0$ und $a>0$ ist, gilt $b>0$. Nur Graph C erfüllt alle drei Bedingungen." },
+    { text: "Welcher Graph gehört zur Funktion $f$ mit $f(x)=x^2-4x$?",
+      graphOpts: true,
+      opts: [{ a: 1, b: 4, c: 0 }, { a: 1, b: -4, c: 2 }, { a: -1, b: 4, c: 0 }, { a: 1, b: -4, c: 0 }], ok: 3,
+      a: 1, b: -4, c: 0, xr: [-5, 5], yr: [-5, 5],
+      f: "f(x)=x^2-4x", signs: sg(">", "<", "="),
+      why: "Wegen $a=1>0$ ist die Parabel nach oben geöffnet. Wegen $c=0$ geht sie durch den Ursprung. Aus $x^2-4x=x(x-4)$ folgen die Nullstellen $x=0$ und $x=4$, der Scheitel liegt bei $x=2$. Nur Graph D erfüllt das." },
+    { text: "Welche Aussage ist für die Funktion $f$ mit $f(x)=-x^2+6x$ korrekt?",
+      noGraph: true,
+      opts: ["$f$ hat bei $x=3$ ein Minimum.", "Der Graph von $f$ schneidet die $y$-Achse im Punkt $(0|6)$.", "Die Nullstellen von $f$ sind $x=0$ und $x=6$.", "Der Graph von $f$ hat den Scheitelpunkt $S(6|0)$."], ok: 2,
+      review: ["$f(x)=-x^2+6x$", "$x=0$ und $x=6$"],
+      why: "Durch Herausheben erhält man $f(x)=-x^2+6x=-x(x-6)$; die Nullstellen sind also $x=0$ und $x=6$. Aussage A ist falsch: Wegen $a=-1<0$ ist die Parabel nach unten geöffnet, $f$ hat also ein Maximum und kein Minimum. Aussage B ist falsch: Wegen $f(0)=0$ schneidet der Graph die $y$-Achse im Ursprung. Aussage D ist falsch: Der Scheitel liegt in der Mitte der Nullstellen, also bei $x=3$ mit $f(3)=9$, und damit ist $S(3|9)$." }
+  ];
+
+  var TIP = "<strong>Merkregeln:</strong> $a>0$: Parabel nach oben geöffnet, $a<0$: nach unten. $c$ ist der $y$-Achsenabschnitt. Der Scheitel liegt bei $x=-\\frac{b}{2a}$: Haben $a$ und $b$ gleiches Vorzeichen, liegt er links der $y$-Achse, bei verschiedenen Vorzeichen rechts davon, bei $b=0$ genau auf der $y$-Achse.";
+
+  /* Text mit $LaTeX$-Teilen in ein Element schreiben */
+  function setMath(node, str) {
+    /* Zeilenumbrüche sind nur an Leerzeichen erlaubt, die außerhalb von Klammern stehen.
+       Alles, was ohne Leerzeichen an einer Formel hängt ("(", ")", ",", ".", "-Achse"),
+       bleibt mit ihr in einer Zeile. Inhalte in Klammern bleiben als Ganzes zusammen. */
+    node.textContent = "";
+    var group = [], depth = 0;
+    function flush() {
+      if (!group.length) return;
+      var w = document.createElement("span");
+      w.className = "nw";
+      group.forEach(function (n) { w.appendChild(n); });
+      node.appendChild(w);
+      group = [];
+    }
+    str.split("$").forEach(function (part, i) {
+      if (i % 2 === 1) {
+        var s = document.createElement("span");
+        s.className = "m";
+        if (window.katex) {
+          try { window.katex.render(part, s, { throwOnError: false }); }
+          catch (e) { s.textContent = part; }
+        } else {
+          s.textContent = part;
+        }
+        group.push(s);
+        return;
+      }
+      part.split(/(\s+)/).forEach(function (piece) {
+        if (!piece) return;
+        if (/^\s+$/.test(piece)) {
+          if (depth > 0 && group.length < 14) {
+            group.push(document.createTextNode(" "));
+          } else {
+            flush();
+            depth = 0;
+            node.appendChild(document.createTextNode(" "));
+          }
+        } else {
+          group.push(document.createTextNode(piece));
+          depth += (piece.match(/\(/g) || []).length - (piece.match(/\)/g) || []).length;
+          if (depth < 0) depth = 0;
+        }
+      });
+    });
+    flush();
+  }
+
+  var NS = "http://www.w3.org/2000/svg";
+  function el(tag, attrs, text) {
+    var e = document.createElementNS(NS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  function buildGraph(q, compact) {
+    var W = 520, H = 340, m = 28;
+    var fs = compact ? 24 : 14;
+    var x0 = q.xr[0], x1 = q.xr[1], y0 = q.yr[0], y1 = q.yr[1];
+    function px(x) { return m + (x - x0) / (x1 - x0) * (W - 2 * m); }
+    function py(y) { return H - m - (y - y0) / (y1 - y0) * (H - 2 * m); }
+
+    var svg = el("svg", { viewBox: "0 0 " + W + " " + H, "class": "graph", role: "img",
+      "aria-label": "Graph einer quadratischen Funktion" });
+    var clipId = "clip" + Math.random().toString(36).slice(2, 8);
+    var defs = el("defs", {});
+    var cp = el("clipPath", { id: clipId });
+    cp.appendChild(el("rect", { x: m, y: m, width: W - 2 * m, height: H - 2 * m }));
+    defs.appendChild(cp);
+    svg.appendChild(defs);
+
+    var i;
+    for (i = x0; i <= x1; i++) {
+      svg.appendChild(el("line", { x1: px(i), y1: m, x2: px(i), y2: H - m, stroke: "var(--grid)", "stroke-width": 1 }));
+      if (i !== 0 && !compact) svg.appendChild(el("text", { x: px(i), y: py(0) + 14, "text-anchor": "middle", "font-size": 11, fill: "var(--muted)" }, String(i).replace("-", "−")));
+    }
+    for (i = y0; i <= y1; i++) {
+      svg.appendChild(el("line", { x1: m, y1: py(i), x2: W - m, y2: py(i), stroke: "var(--grid)", "stroke-width": 1 }));
+      if (i !== 0 && !compact) svg.appendChild(el("text", { x: px(0) - 6, y: py(i) + 4, "text-anchor": "end", "font-size": 11, fill: "var(--muted)" }, String(i).replace("-", "−")));
+    }
+    if (!compact) svg.appendChild(el("text", { x: px(0) - 6, y: py(0) + 14, "text-anchor": "end", "font-size": 11, fill: "var(--muted)" }, "0"));
+
+    svg.appendChild(el("line", { x1: m, y1: py(0), x2: W - m, y2: py(0), stroke: "var(--axis)", "stroke-width": 1.6 }));
+    svg.appendChild(el("line", { x1: px(0), y1: m, x2: px(0), y2: H - m, stroke: "var(--axis)", "stroke-width": 1.6 }));
+    svg.appendChild(el("text", { x: W - m + 2, y: py(0) - 6, "text-anchor": "end", "font-size": fs, "font-style": "italic", "font-family": "'Times New Roman', serif", fill: "var(--axis)" }, "x"));
+    svg.appendChild(el("text", { x: px(0) + 8, y: m + 12, "font-size": fs, "font-style": "italic", "font-family": "'Times New Roman', serif", fill: "var(--axis)" }, "y"));
+
+    var pts = [], N = 400, t, x, y;
+    for (t = 0; t <= N; t++) {
+      x = x0 + (x1 - x0) * t / N;
+      y = q.a * x * x + q.b * x + q.c;
+      pts.push(px(x).toFixed(2) + "," + py(y).toFixed(2));
+    }
+    var g = el("g", { "clip-path": "url(#" + clipId + ")" });
+    g.appendChild(el("polyline", { points: pts.join(" "), fill: "none", stroke: "var(--curve)", "stroke-width": compact ? 5 : 3, "stroke-linejoin": "round", "stroke-linecap": "round" }));
+    svg.appendChild(g);
+    return svg;
+  }
+
+  /* ===== Zufällige Auswahl: pro Versuch 5 Fragen, Antworten gemischt ===== */
+  var ROUND_SIZE = 5;
+  var QUESTIONS = [];      /* die Fragen des aktuellen Versuchs */
+  var lastIds = [];        /* Fragen des vorigen Versuchs (werden nach Möglichkeit nicht wiederholt) */
+
+  function shuffle(arr) {
+    var a = arr.slice(), i, j, t;
+    for (i = a.length - 1; i > 0; i--) {
+      j = Math.floor(Math.random() * (i + 1));
+      t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  /* Kopie der Frage mit vertauschten Antworten. Buchstaben in den Erklärungen
+     ("Aussage C", "Graph D") werden auf die neue Position umgerechnet. */
+  function prepare(q) {
+    var order = shuffle([0, 1, 2, 3]);   /* order[k] = ursprünglicher Index der neuen Position k */
+    var map = {};
+    order.forEach(function (orig, k) { map[LETTERS[orig]] = LETTERS[k]; });
+    function remap(s) {
+      return s.replace(/(Aussage|Graph) ([A-D])\b/g, function (m, w, l) { return w + " " + map[l]; });
+    }
+    var c = {}, key;
+    for (key in q) c[key] = q[key];
+    c.opts = order.map(function (o) { return q.opts[o]; });
+    c.ok = order.indexOf(q.ok);
+    c.why = remap(q.why);
+    if (q.review) c.review = [q.review[0], remap(q.review[1])];
+    return c;
+  }
+
+  function startRound() {
+    var ids = [], i;
+    for (i = 0; i < ALL_QUESTIONS.length; i++) ids.push(i);
+    var fresh = ids.filter(function (id) { return lastIds.indexOf(id) < 0; });
+    var pick = shuffle(fresh).slice(0, ROUND_SIZE);
+    if (pick.length < ROUND_SIZE) pick = pick.concat(shuffle(lastIds)).slice(0, ROUND_SIZE);
+    lastIds = pick;
+    QUESTIONS = pick.map(function (id) { return prepare(ALL_QUESTIONS[id]); });
+  }
+
+  var $ = function (id) { return document.getElementById(id); };
+  var current = 0, score = 0, answers = [], answered = false;
+
+  function showQuestion() {
+    var q = QUESTIONS[current];
+    answered = false;
+    $("qnum").textContent = "Frage " + (current + 1) + " von " + QUESTIONS.length;
+    $("scoreLive").textContent = "Punkte: " + score;
+    $("barFill").style.width = (current / QUESTIONS.length * 100) + "%";
+    setMath($("qtext"), q.text);
+    if (q.graphOpts || q.noGraph) $("graphBox").replaceChildren(); else $("graphBox").replaceChildren(buildGraph(q));
+    $("feedback").className = "feedback hidden";
+    $("nextBtn").className = "btn hidden";
+    var box = $("opts");
+    box.className = q.graphOpts ? "opts graphs" : "opts";
+    box.replaceChildren();
+    q.opts.forEach(function (o, i) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "opt";
+      var l = document.createElement("span");
+      l.className = "letter"; l.textContent = LETTERS[i];
+      b.appendChild(l);
+      if (q.graphOpts) {
+        var gs = buildGraph({ a: o.a, b: o.b, c: o.c, xr: q.xr, yr: q.yr }, true);
+        gs.setAttribute("aria-label", "Graph " + LETTERS[i]);
+        b.appendChild(gs);
+      } else {
+        var t = document.createElement("span");
+        setMath(t, o);
+        b.appendChild(t);
+      }
+      b.addEventListener("click", function () { choose(i); });
+      box.appendChild(b);
+    });
+  }
+
+  function choose(i) {
+    if (answered) return;
+    answered = true;
+    var q = QUESTIONS[current];
+    var right = (i === q.ok);
+    if (right) score++;
+    answers.push({ chosen: i, right: right });
+    var btns = $("opts").children;
+    for (var k = 0; k < btns.length; k++) {
+      btns[k].disabled = true;
+      if (k === q.ok) btns[k].classList.add("correct");
+      else if (k === i) btns[k].classList.add("wrong");
+    }
+    $("scoreLive").textContent = "Punkte: " + score;
+    var fb = $("feedback");
+    fb.className = "feedback " + (right ? "ok" : "bad");
+    fb.replaceChildren();
+    var h = document.createElement("strong");
+    h.className = right ? "ok" : "bad";
+    if (q.askFalse) {
+      h.textContent = right ? "Richtig! Aussage " + LETTERS[q.ok] + " ist die falsche Aussage."
+        : "Leider falsch. Gesucht ist die falsche Aussage, das ist " + LETTERS[q.ok] + ").";
+    } else {
+      h.textContent = right ? "Richtig!" : "Leider falsch. Richtig ist " + LETTERS[q.ok] + ").";
+    }
+    var p1 = document.createElement("p");
+    p1.textContent = q.graphOpts ? "Der richtige Graph gehört zu:" : "Der Graph gehört zu:";
+    var fn = document.createElement("div");
+    fn.className = "fn";
+    setMath(fn, "$" + q.f + "$ mit " + q.signs);
+    var p2 = document.createElement("p");
+    setMath(p2, q.why);
+    fb.appendChild(h);
+    if (!q.noGraph) { fb.appendChild(p1); fb.appendChild(fn); }
+    fb.appendChild(p2);
+    var nb = $("nextBtn");
+    nb.textContent = (current === QUESTIONS.length - 1) ? "Ergebnis anzeigen" : "Weiter";
+    nb.className = "btn";
+    nb.focus({ preventScroll: true });
+  }
+
+  function showResult() {
+    $("quiz").classList.add("hidden");
+    $("result").classList.remove("hidden");
+    $("finalScore").textContent = score + " / " + QUESTIONS.length;
+    var msg = score === QUESTIONS.length ? "Perfekt, alle Fragen richtig!"
+      : score >= QUESTIONS.length * 0.7 ? "Sehr gut! Schau dir die falschen Fragen unten noch einmal an."
+      : score >= QUESTIONS.length * 0.4 ? "Ein guter Anfang. Die Merkregeln unten helfen beim nächsten Versuch."
+      : "Noch Luft nach oben. Lies die Merkregeln und probiere es noch einmal.";
+    $("finalText").textContent = msg;
+    var tb = $("review");
+    tb.replaceChildren();
+    QUESTIONS.forEach(function (q, i) {
+      var tr = document.createElement("tr");
+      var td0 = document.createElement("td"); td0.textContent = String(i + 1); tr.appendChild(td0);
+      var td1 = document.createElement("td"); setMath(td1, q.review ? q.review[0] : "$" + q.f + "$"); tr.appendChild(td1);
+      var td2 = document.createElement("td"); setMath(td2, q.review ? q.review[1] : q.signs); tr.appendChild(td2);
+      var td3 = document.createElement("td");
+      var s = document.createElement("span");
+      s.className = "tag " + (answers[i].right ? "ok" : "bad");
+      s.textContent = answers[i].right ? "✓" : "✗";
+      td3.appendChild(s); tr.appendChild(td3);
+      tb.appendChild(tr);
+    });
+    window.scrollTo(0, 0);
+  }
+
+  $("nextBtn").addEventListener("click", function () {
+    current++;
+    if (current >= QUESTIONS.length) showResult(); else showQuestion();
+  });
+  $("restartBtn").addEventListener("click", function () {
+    current = 0; score = 0; answers = [];
+    startRound();
+    $("result").classList.add("hidden");
+    $("quiz").classList.remove("hidden");
+    showQuestion();
+    window.scrollTo(0, 0);
+  });
+
+  /* Tipp-Text enthält <strong>: zuerst Fettdruck abtrennen */
+  (function () {
+    var tipEl = $("tip");
+    var m = TIP.match(/^<strong>(.*?)<\/strong>\s*(.*)$/);
+    var b = document.createElement("strong");
+    b.textContent = m[1];
+    var rest = document.createElement("span");
+    setMath(rest, " " + m[2]);
+    tipEl.appendChild(b); tipEl.appendChild(rest);
+  })();
+  startRound();
+  showQuestion();
+})();
+</script>
+</body>
+</html>
